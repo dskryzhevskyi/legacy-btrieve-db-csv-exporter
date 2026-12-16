@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="BtvExporter.csproj" />
+  <Project Path="BtvExporter.Tests/BtvExporter.Tests.csproj" />
+</Solution>
