@@ -6,6 +6,7 @@
     <LangVersion>15</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);BtvExporter.Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
