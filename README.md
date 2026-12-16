@@ -118,4 +118,4 @@ When adapting the schemas to specific data files or versions:
 
 * [.NET Documentation](https://learn.microsoft.com/en-us/dotnet/) — .NET SDK, CLI (`dotnet run`), and C# language reference.
 * [Actian Zen / Btrieve Documentation](https://docs.actian.com/zen/) — Btrieve file concepts, record management, and status codes.
-* [Free Pascal / Turbo Pascal Type Reference](https://www.freepascal.org/docs-html/ref/ref.html) — Pascal data types including `ShortString`, `ByteBool`, and floating-point representations.
+* [Free Pascal / Turbo Pascal Type Reference](https://turbopascal.org/type-definitions) — Pascal data types including `ShortString`, `ByteBool`, and floating-point representations.
