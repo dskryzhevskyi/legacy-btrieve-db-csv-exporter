@@ -1,61 +1,49 @@
 # Legacy Btrieve DB CSV Exporter
 
-![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-15-239120?style=flat-square&logo=csharp&logoColor=white)
-![Format](https://img.shields.io/badge/Format-Btrieve%20%7C%20Pascal-0078D4?style=flat-square)
-![Output](https://img.shields.io/badge/Output-UTF--8%20CSV-2EA44F?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+![.NET 11.0](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet&logoColor=white)
+![C# 15](https://img.shields.io/badge/C%23-15-239120?logo=csharp&logoColor=white)
+![Format](https://img.shields.io/badge/Format-Btrieve%20%7C%20Pascal-blue)
+![Output](https://img.shields.io/badge/Output-UTF--8%20CSV-informational)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-A C# 15 / .NET 11 CLI tool for extracting, validating, and exporting legacy Pascal and Btrieve database records (`customer`, `invoice`, `detail`) to UTF-8 CSV.
+A C# 15 / .NET 11 CLI utility for extracting and exporting legacy Pascal and Btrieve database records (`customer`, `invoice`, `detail`) to UTF-8 CSV, including offset probing and layout sanity checks.
 
-Built on practical experience reverse-engineering and migrating legacy binary data formats, this repository provides a clean, deterministic pipeline for reading fixed-size binary records and inspecting layout alignment across different data versions.
+Built on hands-on experience reverse-engineering and migrating legacy binary data formats, this repository provides a clean, deterministic pipeline for reading fixed-size binary records and converting them into standard CSV files.
 
 ## Overview
 
-Legacy Pascal/Delphi and Btrieve-based applications store fixed-size binary records using compiler- and platform-specific representations such as `ShortString`, `Real48`, `ByteBool`, and byte flag blocks. Across application releases, branches, or database snapshots, record sizes, page/header offsets, and field alignments can vary.
+Legacy Pascal/Delphi and Btrieve applications store fixed-size binary records with compiler-specific representations such as `ShortString`, `Real48`, `ByteBool`, and byte flag arrays. Across application versions, branches, or data files, record sizes, page/header offsets, and field alignments can vary.
 
-`BtvExporter` enables you to:
-1. **Export Records to CSV:** Decode non-empty binary slots into a UTF-8 CSV file (with BOM) enriched with `_SlotIndex` and `_FileOffset` metadata.
-2. **Validate Field Layouts (`--check`):** Run per-field heuristic sanity checks across non-empty records to catch misaligned offsets or unexpected data types before exporting.
-3. **Probe Start Offsets (`--probe`):** Scan across a byte range to locate candidate starting offsets where expected text fields decode cleanly.
-4. **Adapt Schemas Incrementally:** Tune record sizes, starting offsets, and field definitions against real `.btv` files and reference `.pas` record declarations.
+This tool provides a modular workflow to:
+1. Export non-empty database records to UTF-8 CSV (`ExportToCsv`) with `_SlotIndex` and `_FileOffset` metadata columns.
+2. Run heuristic sanity checks (`--check`) across non-empty record slots to catch misaligned offsets or unexpected types before exporting.
+3. Probe candidate starting offsets (`--probe`) across a byte range to locate where readable text fields begin.
+4. Refine record sizes, start offsets, and field schemas incrementally against target database files.
 
 ## Project Structure
 
-```text
-legacy-btrieve-db-csv-exporter/
-├── BtvExporter.csproj          # Console app targeting net11.0 with C# 15
-├── Program.cs                  # CLI argument parsing and mode dispatch
-├── README.md
-├── .gitignore
-├── Models/
-│   └── SchemaModels.cs         # FieldKind, FieldSpec, TableSpec, and TableSchemas.ByName
-├── Decoding/
-│   └── BinaryFieldDecoder.cs   # Binary type decoders, slot filters, and field sanity heuristics
-├── Diagnostics/
-│   └── LayoutDiagnostics.cs    # --check and --probe diagnostic modes
-├── Export/
-│   └── CsvRecordExporter.cs    # UTF-8 CSV writer with RFC-compliant escaping
-└── Schemas/
-    ├── CustomerRecord.pas      # Reference Pascal declaration for customer records
-    ├── InvoiceRecord.pas       # Reference Pascal declaration for invoice records
-    └── DetailRecord.pas        # Reference Pascal declaration for detail records
-```
+* `BtvExporter.csproj` — console application targeting `net11.0` with C# 15 (`<LangVersion>15</LangVersion>`).
+* `Program.cs` — CLI entry point and argument parsing for CSV export, `--check`, and `--probe` modes.
+* `Models/SchemaModels.cs` — defines `FieldKind`, `FieldSpec`, `TableSpec`, and `TableSchemas.ByName` for `customer`, `invoice`, and `detail`.
+* `Decoding/BinaryFieldDecoder.cs` — decodes `ShortString`, `FixedAscii`, `Int32`, `Int16`, `UInt16`, `Byte`, `ByteBool`, `Real48`, and `ByteArrayHex`, skips empty/filler slots, and evaluates field sanity heuristics.
+* `Diagnostics/LayoutDiagnostics.cs` — implements `--check` (per-field suspect rate report) and `--probe` (offset scan with readable string previews).
+* `Export/CsvRecordExporter.cs` — writes UTF-8 CSV output with BOM and proper field escaping.
+* `Schemas/` — reference Pascal record declarations (`CustomerRecord.pas`, `InvoiceRecord.pas`, `DetailRecord.pas`) used when aligning field offsets and lengths.
 
 ## Supported Field Types
 
-* `ShortString` — 1-byte length prefix followed by character bytes (safely clamped to the remaining field length), decoded using legacy code page `CP437` (with fallback to `Latin-1`) and trimmed of trailing nulls and spaces.
-* `FixedAscii` — fixed-width character slice decoded with the configured legacy code page and trimmed of trailing nulls and spaces.
-* `Int32`, `Int16`, `UInt16`, `Byte` — standard little-endian integer values.
-* `ByteBool` — single-byte boolean (`!= 0` evaluates to `true`; values `> 1` are flagged during `--check`).
-* `Real48` — 6-byte Borland/Turbo Pascal floating-point representation (biased exponent in byte `0`, sign bit in byte `5`, and 40-bit mantissa with implicit leading bit).
-* `ByteArrayHex` — raw byte sequence formatted as uppercase hexadecimal (useful for inspecting flag blocks such as `flag[1..20]`).
+* `ShortString` — 1-byte length prefix followed by character bytes (clamped to available field length), decoded with legacy encoding (CP437 by default, fallback to Latin-1) and trimmed of trailing nulls and spaces.
+* `FixedAscii` — fixed-length character slice decoded with the legacy code page and trimmed of trailing nulls and spaces.
+* `Int32`, `Int16`, `UInt16`, `Byte` — little-endian integer values.
+* `ByteBool` — single-byte boolean (`!= 0` maps to `true`; values `> 1` are flagged as suspicious during `--check`).
+* `Real48` — 6-byte Borland/Turbo Pascal floating-point format (biased exponent in byte 0, sign bit in byte 5, and 40-bit mantissa with implicit leading bit).
+* `ByteArrayHex` — raw byte block rendered as uppercase hexadecimal (useful for inspecting flag arrays such as `flag[1..20]`).
 
 ## Usage
 
 ### 1. Export Records to CSV
 
-Extracts non-empty records and writes them to a UTF-8 CSV file (including `_SlotIndex` and `_FileOffset` columns):
+Exports non-empty records to a UTF-8 CSV file with BOM, including `_SlotIndex` and `_FileOffset`:
 
 ```bash
 dotnet run -- detail "path\to\detail.btv" ".\out\detail.csv" [recordSize] [startOffset]
@@ -63,7 +51,7 @@ dotnet run -- detail "path\to\detail.btv" ".\out\detail.csv" [recordSize] [start
 
 ### 2. Check Layout Sanity (`--check`)
 
-Scans non-empty record slots and reports how frequently each field fails heuristic validation (such as out-of-range `ShortString` length prefixes, non-printable control characters, or out-of-range `Real48` exponent bytes):
+Scans non-empty slots and reports suspicious field ratios (out-of-range `ShortString` lengths, control characters in text, or out-of-range `Real48` exponent bytes):
 
 ```bash
 dotnet run -- invoice "path\to\invoice.btv" --check [recordSize] [startOffset]
@@ -71,27 +59,27 @@ dotnet run -- invoice "path\to\invoice.btv" --check [recordSize] [startOffset]
 
 ### 3. Probe Candidate Start Offsets (`--probe`)
 
-Slides the record frame across `[startOffset..maxProbeOffset]` and lists offsets where multiple string fields decode with readable text:
+Scans `[startOffset..maxProbeOffset]` and highlights offsets where string fields decode cleanly:
 
 ```bash
 dotnet run -- customer "path\to\customer.btv" --probe [recordSize] [startOffset] [maxProbeOffset]
 ```
 
-Example probing the first 8,192 bytes using a 550-byte record size:
+Example scanning the first 8,192 bytes with a 550-byte record size:
 
 ```bash
 dotnet run -- customer "path\to\customer.btv" --probe 550 0 8192
 ```
 
-## Working With Real Data Files
+## Working With Legacy Database Files
 
-When adapting the schemas to specific database files or application versions:
-* Pass `recordSize` and `startOffset` via the CLI to test frame alignment quickly without recompiling.
-* Update field offsets, lengths, and `FieldKind` entries in `Models/SchemaModels.cs` based on `--check` reports and the reference `.pas` definitions in `Schemas/`.
-* Keep local binary databases, raw dumps, and generated CSV files out of version control via `.gitignore`, committing layout adjustments and decoder updates incrementally.
+When adapting the schemas to specific data files or versions:
+* Pass `recordSize` and `startOffset` directly on the CLI to align the record frame without recompiling.
+* Update field offsets, lengths, and `FieldKind` entries in `Models/SchemaModels.cs` using `--check` diagnostics and the reference `.pas` declarations in `Schemas/`.
+* Keep local binary files, dumps, and generated CSV outputs ignored via `.gitignore`.
 
 ## References & Further Reading
 
 * [.NET Documentation](https://learn.microsoft.com/en-us/dotnet/) — .NET SDK, CLI (`dotnet run`), and C# language reference.
-* [Actian Zen / Btrieve Documentation](https://docs.actian.com/zen/) — Btrieve file architecture, record management, and status codes.
-* [Free Pascal / Turbo Pascal Type Reference](https://www.freepascal.org/docs-html/ref/ref.html) — legacy Pascal data types including `ShortString`, `ByteBool`, and floating-point representations.
+* [Actian Zen / Btrieve Documentation](https://docs.actian.com/zen/) — Btrieve file concepts, record management, and status codes.
+* [Free Pascal / Turbo Pascal Type Reference](https://www.freepascal.org/docs-html/ref/ref.html) — Pascal data types including `ShortString`, `ByteBool`, and floating-point representations.

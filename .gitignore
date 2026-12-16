@@ -1,0 +1,18 @@
+# Build artifacts
+bin/
+obj/
+out/
+
+# IDE & editor files
+.vs/
+.idea/
+*.user
+*.userosscšev
+*.suo
+
+# Local data dumps and raw inputs
+*.btv
+*.bib
+*.csv
+btrieve_hits.txt
+btrieve_records.txt
