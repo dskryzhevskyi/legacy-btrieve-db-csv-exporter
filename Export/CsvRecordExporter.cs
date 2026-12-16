@@ -67,10 +67,11 @@ internal static class CsvRecordExporter
     private static string EscapeCsv(string? value)
     {
         value ??= string.Empty;
-        if (value.Contains('"') || value.Contains(',') || value.Contains('
-') || value.Contains(''))
+        const char quote = '"';
+        if (value.IndexOf(quote) >= 0 || value.IndexOf(',') >= 0 || value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0)
         {
-            return """ + value.Replace(""", """") + """;
+            var escaped = value.Replace("\"", "\"\"");
+            return "\"" + escaped + "\"";
         }
 
         return value;

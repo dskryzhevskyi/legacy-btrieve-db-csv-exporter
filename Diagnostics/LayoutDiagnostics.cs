@@ -109,7 +109,7 @@ internal static class LayoutDiagnostics
                 if (value.Length >= 2 && printableRatio >= 0.9 && slice.Length > 0)
                 {
                     score++;
-                    previews.Add($"{field.Name}="{Truncate(value, 18)}"");
+                    previews.Add($"{field.Name}=\"{Truncate(value, 18)}\"");
                 }
             }
 
@@ -132,5 +132,5 @@ internal static class LayoutDiagnostics
     }
 
     private static string Truncate(string value, int maxLen) =>
-        value.Length <= maxLen ? value : value[..maxLen] + "…";
+        value.Length <= maxLen ? value : string.Concat(value.AsSpan(0, maxLen), "...");
 }
