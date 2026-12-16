@@ -1,5 +1,11 @@
 # Legacy Btrieve DB CSV Exporter
 
+![.NET](https://img.shields.io/badge/.NET-11.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-15-239120?style=flat-square&logo=csharp&logoColor=white)
+![Format](https://img.shields.io/badge/Format-Btrieve%20%7C%20Pascal-0078D4?style=flat-square)
+![Output](https://img.shields.io/badge/Output-UTF--8%20CSV-2EA44F?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+
 A C# 15 / .NET 11 CLI tool for extracting, validating, and exporting legacy Pascal and Btrieve database records (`customer`, `invoice`, `detail`) to UTF-8 CSV.
 
 Built on practical experience reverse-engineering and migrating legacy binary data formats, this repository provides a clean, deterministic pipeline for reading fixed-size binary records and inspecting layout alignment across different data versions.
